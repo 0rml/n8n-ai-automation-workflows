@@ -1,4 +1,3 @@
-# n8n-ai-automation-workflows
 # n8n AI Automation Examples (Telegram & Gmail)
 
 Practical workflow templates built with **n8n** and **Google Gemini** as hands-on exercises from the AZCON Corporate Academy *Learn & Win Challenge* (*Work Smarter with AI* and *English for Everyday Work*).
