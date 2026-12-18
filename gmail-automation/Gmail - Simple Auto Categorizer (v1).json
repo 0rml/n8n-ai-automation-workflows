@@ -1,0 +1,378 @@
+{
+  "name": "Gmail - Simple Auto Categorizer (v1)",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "event": "=messageReceived",
+        "filters": {
+          "includeSpamTrash": false
+        }
+      },
+      "id": "17ec8710-360d-4a74-b93c-a561ec3834bf",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        304
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "5el2vT0Rr8N5TY8Y",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst rules = [\n  {\n    category: 'Urgent',\n    keywords: ['urgent', 'asap', 'critical', 'error', 'down', 'failed', 'timeout', 'outage', 'immediately']\n  },\n  {\n    category: 'Finance',\n    keywords: ['invoice', 'receipt', 'payment', 'billing', 'transaction', 'bank', 'refund', 'subscription']\n  },\n  {\n    category: 'Work',\n    keywords: ['meeting', 'deadline', 'project', 'report', 'schedule', 'interview', 'contract', 'client']\n  },\n  {\n    category: 'Newsletter',\n    keywords: ['unsubscribe', 'newsletter', 'promo', 'promotion', 'discount', 'offer', 'digest']\n  }\n];\n\nreturn items.map((item) => {\n  const data = item.json;\n  const messageId = data.id || '';\n  const subject = String(data.Subject || data.subject || '');\n  const snippet = String(data.snippet || data.text || '');\n  const fromRaw =\n    typeof data.From === 'string'\n      ? data.From\n      : typeof data.from === 'string'\n        ? data.from\n        : data.from?.text || data.from?.value?.[0]?.address || '';\n\n  const combined = `${subject} ${snippet} ${fromRaw}`.toLowerCase();\n\n  let category = 'General';\n  let matchedKeyword = 'none';\n\n  for (const rule of rules) {\n    const hit = rule.keywords.find((kw) => combined.includes(kw));\n    if (hit) {\n      category = rule.category;\n      matchedKeyword = hit;\n      break;\n    }\n  }\n\n  return {\n    json: {\n      id: messageId,\n      subject,\n      from: fromRaw,\n      snippet,\n      category,\n      matchedKeyword\n    }\n  };\n});"
+      },
+      "id": "de7eebdb-a9fe-4b29-bc03-0ec365220bff",
+      "name": "Categorize Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "Urgent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Urgent"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "Finance",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Finance"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "Work",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Work"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "Newsletter",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Newsletter"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "General",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "General"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c18964d9-7fe3-42f2-bbbd-f86a05571344",
+      "name": "Route by Category",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        480,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": [
+          "Label_921670833956323883"
+        ]
+      },
+      "id": "1147c284-fa1b-4295-b339-77f446beeee3",
+      "name": "Label: Urgent",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        768,
+        0
+      ],
+      "webhookId": "09f08d0c-c47a-4e64-a24f-ca481999e924",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "YOUR_GMAIL_ACCOUNT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": [
+          "Label_8839622208187686986"
+        ]
+      },
+      "id": "e9f51d11-e983-4a69-8fa7-9978fdcc772a",
+      "name": "Label: Finance",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        768,
+        144
+      ],
+      "webhookId": "cce1a658-b14f-4060-afcf-31f02d75e528",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "YOUR_GMAIL_ACCOUNT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": [
+          "Label_6495911092906117386"
+        ]
+      },
+      "id": "48a7c4bf-58df-4e2c-8bb9-39d0e3cf3b56",
+      "name": "Label: Work",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        768,
+        304
+      ],
+      "webhookId": "d67be78d-6bf1-4db9-af11-3c4eca344738",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "YOUR_GMAIL_ACCOUNT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": [
+          "Label_979111518033103902"
+        ]
+      },
+      "id": "4021843a-db80-49a4-af3c-f89dea3ab9d6",
+      "name": "Label: Newsletter",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        768,
+        448
+      ],
+      "webhookId": "36928eec-962a-4b23-a25b-e26f3db75aa7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "YOUR_GMAIL_ACCOUNT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": [
+          "Label_6168304340821737078"
+        ]
+      },
+      "id": "ef957dad-6569-4161-883d-540bc8f9bf80",
+      "name": "Label: General",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        768,
+        608
+      ],
+      "webhookId": "cd3953aa-e5fb-4e83-b9c6-de809e286393",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "YOUR_GMAIL_ACCOUNTs"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Categorize Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Categorize Email": {
+      "main": [
+        [
+          {
+            "node": "Route by Category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Category": {
+      "main": [
+        [
+          {
+            "node": "Label: Urgent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label: Finance",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label: Work",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label: Newsletter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label: General",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "20a424a3-cd4e-4d42-92b2-7c50c81a193f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_INSTANCEID"
+  },
+  "nodeGroups": [],
+  "id": "bEs3KoJRxxVVmUC3",
+  "tags": []
+}
