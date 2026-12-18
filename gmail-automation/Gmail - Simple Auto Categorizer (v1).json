@@ -1,5 +1,5 @@
 {
-  "name": "Gmail - Simple Auto Categorizer (v1)",
+  "name": "Gmail - Simple Auto Categorizer",
   "nodes": [
     {
       "parameters": {
@@ -27,8 +27,8 @@
       ],
       "credentials": {
         "gmailOAuth2": {
-          "id": "5el2vT0Rr8N5TY8Y",
-          "name": "Gmail account"
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "YOUR_GMAIL_ACCOUNT"
         }
       }
     },
@@ -293,7 +293,7 @@
       "credentials": {
         "gmailOAuth2": {
           "id": "YOUR_CREDENTIAL_ID",
-          "name": "YOUR_GMAIL_ACCOUNTs"
+          "name": "YOUR_GMAIL_ACCOUNT"
         }
       }
     }
